@@ -7,11 +7,11 @@ import com.eazybytes.eazystore.entity.Order;
 import com.eazybytes.eazystore.entity.OrderItem;
 import com.eazybytes.eazystore.entity.Product;
 import com.eazybytes.eazystore.exception.ResourceNotFoundException;
+import com.eazybytes.eazystore.mapper.OrderMapper;
 import com.eazybytes.eazystore.repository.OrderRepository;
 import com.eazybytes.eazystore.repository.ProductRepository;
 import com.eazybytes.eazystore.service.IOrderService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -28,25 +28,17 @@ public class OrderServiceImpl implements IOrderService {
     @Override
     public void createOrder(OrderRequestDto orderRequest) {
         Customer customer = profileService.getAuthenticatedCustomer();
-        // Create Order
-        Order order = new Order();
+        Order order = OrderMapper.INSTANCE.toEntity(orderRequest);
         order.setCustomer(customer);
-        BeanUtils.copyProperties(orderRequest, order);
         order.setOrderStatus(ApplicationConstants.ORDER_STATUS_CREATED);
-        // Map OrderItems
         List<OrderItem> orderItems = orderRequest.items().stream().map(item -> {
-            OrderItem orderItem = new OrderItem();
-            orderItem.setOrder(order);
             Product product = productRepository.findById(item.productId())
                     .orElseThrow(() -> new ResourceNotFoundException("Product", "ProductID",
                             item.productId().toString()));
-            orderItem.setProduct(product);
-            orderItem.setQuantity(item.quantity());
-            orderItem.setPrice(item.price());
-            return orderItem;
+            return OrderMapper.INSTANCE.toOrderItemEntity(item, product);
         }).collect(Collectors.toList());
+        orderItems.forEach(orderItem -> orderItem.setOrder(order));
         order.setOrderItems(orderItems);
         orderRepository.save(order);
-
     }
 }

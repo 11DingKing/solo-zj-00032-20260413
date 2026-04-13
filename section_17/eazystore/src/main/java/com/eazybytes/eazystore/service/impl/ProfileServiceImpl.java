@@ -5,10 +5,11 @@ import com.eazybytes.eazystore.dto.ProfileRequestDto;
 import com.eazybytes.eazystore.dto.ProfileResponseDto;
 import com.eazybytes.eazystore.entity.Address;
 import com.eazybytes.eazystore.entity.Customer;
+import com.eazybytes.eazystore.mapper.AddressMapper;
+import com.eazybytes.eazystore.mapper.CustomerMapper;
 import com.eazybytes.eazystore.repository.CustomerRepository;
 import com.eazybytes.eazystore.service.IProfileService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.BeanUtils;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -30,7 +31,9 @@ public class ProfileServiceImpl implements IProfileService {
     public ProfileResponseDto updateProfile(ProfileRequestDto profileRequestDto) {
         Customer customer = getAuthenticatedCustomer();
         boolean isEmailUpdated = !customer.getEmail().equals(profileRequestDto.getEmail().trim());
-        BeanUtils.copyProperties(profileRequestDto, customer);
+        customer.setName(profileRequestDto.getName());
+        customer.setEmail(profileRequestDto.getEmail().trim());
+        customer.setMobileNumber(profileRequestDto.getMobileNumber());
         Address address = customer.getAddress();
         if (address == null) {
             address = new Address();
@@ -56,11 +59,9 @@ public class ProfileServiceImpl implements IProfileService {
     }
 
     private ProfileResponseDto mapCustomerToProfileResponseDto(Customer customer) {
-        ProfileResponseDto profileResponseDto = new ProfileResponseDto();
-        BeanUtils.copyProperties(customer, profileResponseDto);
+        ProfileResponseDto profileResponseDto = CustomerMapper.INSTANCE.toProfileResponseDto(customer);
         if (customer.getAddress() != null) {
-            AddressDto addressDto = new AddressDto();
-            BeanUtils.copyProperties(customer.getAddress(), addressDto);
+            AddressDto addressDto = AddressMapper.INSTANCE.toDto(customer.getAddress());
             profileResponseDto.setAddress(addressDto);
         }
         return profileResponseDto;
